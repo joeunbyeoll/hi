@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <title>Enter your password</title>
+    <style>
+      :root {
+        color-scheme: light;
+        --ink: #242321;
+        --paper: #fff;
+        --typeface: "P22 Morris", "Golden", "Bookman Old Style", "Baskerville", Georgia, serif;
+      }
+
+      * { box-sizing: border-box; }
+
+      html, body {
+        width: 100%;
+        height: 100%;
+        margin: 0;
+        overflow: hidden;
+        background: #fff;
+      }
+
+      body {
+        display: grid;
+        place-items: center;
+        -webkit-font-smoothing: antialiased;
+      }
+
+      .phone {
+        position: relative;
+        width: min(100vw, 49.8046875vh);
+        height: min(100vh, 200.78125vw);
+        aspect-ratio: 1020 / 2048;
+        overflow: hidden;
+        background: var(--paper);
+        color: var(--ink);
+        container-type: inline-size;
+      }
+
+      .gate {
+        position: absolute;
+        inset: 0;
+        background: url("./assets/reference-layout.jpg") center / 100% 100% no-repeat;
+        transform: scale(1.05) translateY(2.5%);
+        transform-origin: center;
+      }
+
+      .password-form {
+        position: absolute;
+        left: 38.05%;
+        top: 37.25%;
+        width: 41.8%;
+        margin: 0;
+      }
+
+      .password-field {
+        position: relative;
+        width: 100%;
+        height: 5.55cqw;
+      }
+
+      .password-field:focus-within::after {
+        position: absolute;
+        inset: 0;
+        border: 1px solid var(--ink);
+        content: "";
+        pointer-events: none;
+      }
+
+      .password-form input {
+        position: absolute;
+        top: 0;
+        left: 0;
+        height: 6.53cqw;
+        min-height: 0;
+        padding: 0 1.5cqw;
+        border: 0;
+        border-radius: 0;
+        outline: none;
+        background: transparent;
+        color: var(--ink);
+        width: 117.65%;
+        font: clamp(16px, 2.6cqw, 1.25rem)/1 serif;
+        transform: scale(.85);
+        transform-origin: left top;
+        -webkit-text-security: disc;
+        box-shadow: none;
+        appearance: none;
+      }
+
+      .error {
+        min-height: 1.4em;
+        margin: 1.2cqw 0 0;
+        font: 2.2cqw/1.25 serif;
+      }
+
+      .room {
+        position: absolute;
+        inset: 0;
+        display: block;
+        overflow: hidden;
+        background: var(--paper);
+        perspective: 1200px;
+      }
+
+      .room[hidden], .gate[hidden] { display: none; }
+
+      .card-turner {
+        position: absolute;
+        inset: 0;
+        transform-style: preserve-3d;
+        transform-origin: center;
+      }
+
+      .card-turner.turn-once {
+        animation: card-turn 2.8s cubic-bezier(.28,.72,.34,1) 1 both;
+      }
+
+      .card-turner.ready {
+        transition: transform .75s cubic-bezier(.22,.7,.25,1);
+        cursor: pointer;
+      }
+
+      .card-turner.flipped {
+        transform: rotateY(180deg);
+      }
+
+      .card-face {
+        position: absolute;
+        inset: 0;
+        display: block;
+        width: 100%;
+        height: 100%;
+        object-fit: contain;
+        object-position: center var(--card-y, 50%);
+        transform: translateX(var(--card-x, 0%)) scale(var(--card-scale, 1));
+        backface-visibility: hidden;
+      }
+
+      .card-face.back {
+        transform: translateX(var(--card-x, 0%)) rotateY(180deg) scale(var(--card-scale, 1));
+      }
+
+      @keyframes card-turn {
+        from { transform: rotateY(0deg); }
+        to { transform: rotateY(360deg); }
+      }
+
+      @media (max-aspect-ratio: 1020 / 2048) {
+        .phone { width: 100vw; height: 200.78125vw; max-height: 100vh; }
+      }
+
+      @media (min-width: 700px) {
+        body { background: #000; }
+      }
+    </style>
+  </head>
+  <body>
+    <main class="phone" aria-live="polite">
+      <section class="gate" id="gate">
+        <form class="password-form" id="password-form" autocomplete="off">
+          <div class="password-field">
+            <input id="password" name="access-code" type="text" inputmode="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" aria-label="Enter your password" aria-describedby="error" />
+          </div>
+          <p class="error" id="error" role="status"></p>
+        </form>
+      </section>
+
+      <section class="room" id="room" hidden>
+        <div class="card-turner" id="card-turner">
+          <img class="card-face front" id="card-image" alt="" />
+          <img class="card-face back" id="card-back" alt="" aria-hidden="true" />
+        </div>
+      </section>
+    </main>
+
+    <script>
+      // Passwords map to the six supplied card images in the order received.
+      const passwordPages = {
+        "!": { front: "./assets/card-01-outline.webp", y: "30%" },
+        a: { front: "./assets/card-02-outline.webp", y: "69%" },
+        y: { front: "./assets/card-03-outline.webp", y: "46%" },
+        s: { front: "./assets/card-04-outline.webp", y: "27%" },
+        k: { front: "./assets/card-05-outline.webp", y: "50%" },
+        h: { front: "./assets/card-06-outline.webp", y: "33%" },
+        "백호": {
+          front: "./assets/card-04-outline.webp",
+          back: "./assets/baekho-letter.webp",
+          y: "27%",
+          backY: "58.4%",
+          backX: "0.46%",
+          backScale: "0.947",
+          flipOnClick: true,
+        },
+        "인서트": {
+          front: "./assets/card-05-outline.webp",
+          back: "./assets/insert-letter.webp",
+          y: "50%",
+          backY: "58.4%",
+          backX: "0.46%",
+          backScale: "0.947",
+          flipOnClick: true,
+        },
+        "언니 사랑해욧": {
+          front: "./assets/card-05-outline.webp",
+          back: "./assets/unni-letter.webp",
+          y: "50%",
+          backY: "58.4%",
+          backX: "0.46%",
+          backScale: "0.947",
+          flipOnClick: true,
+        },
+        "돌돌혬": {
+          front: "./assets/card-06-outline.webp",
+          back: "./assets/doldol-letter.webp",
+          y: "33%",
+          backY: "58.4%",
+          backX: "0.46%",
+          backScale: "0.947",
+          flipOnClick: true,
+        },
+        "태양키위 빨리 만나자": {
+          front: "./assets/card-06-outline.webp",
+          back: "./assets/taeyang-letter.webp",
+          y: "33%",
+          backY: "58.4%",
+          backX: "0.46%",
+          backScale: "0.947",
+          flipOnClick: true,
+        },
+      };
+
+      const form = document.querySelector("#password-form");
+      const gate = document.querySelector("#gate");
+      const room = document.querySelector("#room");
+      const cardTurner = document.querySelector("#card-turner");
+      const cardImage = document.querySelector("#card-image");
+      const cardBack = document.querySelector("#card-back");
+      const passwordInput = document.querySelector("#password");
+      const error = document.querySelector("#error");
+
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const page = passwordPages[passwordInput.value.trim().toLowerCase()];
+        if (!page) {
+          error.textContent = "That password is not correct.";
+          passwordInput.select();
+          return;
+        }
+        error.textContent = "";
+        cardTurner.classList.remove("turn-once", "ready", "flipped");
+        cardTurner.dataset.flippable = "false";
+        cardTurner.removeAttribute("role");
+        cardTurner.removeAttribute("aria-label");
+        cardTurner.removeAttribute("aria-pressed");
+        cardTurner.tabIndex = -1;
+        cardImage.removeAttribute("src");
+        cardBack.removeAttribute("src");
+        cardImage.style.setProperty("--card-y", page.y);
+        cardImage.style.setProperty("--card-x", "0%");
+        cardImage.style.setProperty("--card-scale", "1");
+        cardBack.style.setProperty("--card-y", page.y);
+        cardBack.style.setProperty("--card-x", "0%");
+        cardBack.style.setProperty("--card-scale", "1");
+
+        const backImageReady = page.flipOnClick
+          ? new Promise((resolve) => {
+              const preload = new Image();
+              preload.onload = resolve;
+              preload.onerror = resolve;
+              preload.src = page.back;
+            })
+          : Promise.resolve();
+
+        cardTurner.addEventListener("animationend", async () => {
+          cardTurner.classList.remove("turn-once");
+          if (!page.flipOnClick) return;
+          await backImageReady;
+          cardBack.style.setProperty("--card-y", page.backY);
+          cardBack.style.setProperty("--card-x", page.backX || "0%");
+          cardBack.style.setProperty("--card-scale", page.backScale || "1");
+          cardBack.src = page.back;
+          cardTurner.dataset.flippable = "true";
+          cardTurner.setAttribute("role", "button");
+          cardTurner.setAttribute("aria-label", "Flip the card to read the letter");
+          cardTurner.setAttribute("aria-pressed", "false");
+          cardTurner.tabIndex = 0;
+          requestAnimationFrame(() => cardTurner.classList.add("ready"));
+        }, { once: true });
+
+        let hasStarted = false;
+        const startTurn = () => {
+          if (hasStarted || !cardImage.complete || !cardBack.complete) return;
+          hasStarted = true;
+          cardTurner.classList.remove("turn-once");
+          void cardTurner.offsetWidth;
+          cardTurner.classList.add("turn-once");
+        };
+        cardImage.onload = startTurn;
+        cardBack.onload = startTurn;
+        cardImage.src = page.front;
+        cardBack.src = page.front;
+        gate.hidden = true;
+        room.hidden = false;
+      });
+
+      cardTurner.addEventListener("click", () => {
+        if (cardTurner.dataset.flippable !== "true") return;
+        const flipped = cardTurner.classList.toggle("flipped");
+        cardTurner.setAttribute("aria-pressed", String(flipped));
+      });
+
+      cardTurner.addEventListener("keydown", (event) => {
+        if (cardTurner.dataset.flippable !== "true" || (event.key !== "Enter" && event.key !== " ")) return;
+        event.preventDefault();
+        cardTurner.click();
+      });
+    </script>
+  </body>
+</html>
